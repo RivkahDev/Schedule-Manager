@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AfriKitchen - Mood-Based Recipe App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Poppins', sans-serif; }
+        .african-gradient {
+            background: linear-gradient(135deg, #8B4513 0%, #D2691E 25%, #CD853F 50%, #DEB887 75%, #F5DEB3 100%);
+        }
+        .warm-gradient {
+            background: linear-gradient(135deg, #FF6B35 0%, #F7931E 25%, #FFD23F 50%, #06FFA5 75%, #3A86FF 100%);
+        }
+        .earth-gradient {
+            background: linear-gradient(135deg, #8B4513 0%, #A0522D 25%, #CD853F 50%, #DEB887 75%, #F5DEB3 100%);
+        }
+        .mood-card {
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        .mood-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        }
+        .recipe-card {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(15px);
+        }
+        .floating-action {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 1000;
+        }
+        .chat-bubble {
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+        .pulse-ring {
+            animation: pulse-ring 1.25s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.33); }
+            80%, 100% { opacity: 0; }
+        }
+    </style>
+</head>
+<body class="african-gradient min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white/20 backdrop-blur-md border-b border-white/30 sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-r from-orange-500 to-red-500 rounded-full flex items-center justify-center">
+                        <i class="fas fa-utensils text-white text-lg"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold text-white">AfriKitchen</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="chat-toggle" class="bg-white/20 text-white px-4 py-2 rounded-full hover:bg-white/30 transition-all duration-300">
+                        <i class="fas fa-comments mr-2"></i>Chat
+                    </button>
+                    <button id="saved-recipes-btn" class="bg-white/20 text-white px-4 py-2 rounded-full hover:bg-white/30 transition-all duration-300">
+                        <i class="fas fa-bookmark mr-2"></i>Saved
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-8">
+        <!-- Hero Section -->
+        <div class="text-center mb-12">
+            <h1 class="text-5xl font-bold text-white mb-4 drop-shadow-lg">
+                <span class="text-orange-300">Discover</span> African Flavors
+            </h1>
+            <p class="text-white text-xl opacity-90 max-w-2xl mx-auto">
+                Tell us how you're feeling and we'll recommend the perfect African recipe to match your mood
+            </p>
+        </div>
+
+        <!-- Mood Selection -->
+        <div id="mood-selection" class="max-w-6xl mx-auto">
+            <div class="recipe-card rounded-3xl shadow-2xl p-8 mb-8">
+                <h2 class="text-3xl font-semibold text-gray-800 mb-8 text-center">
+                    <i class="fas fa-heart text-orange-500 mr-3"></i>
+                    How are you feeling today?
+                </h2>
+                <div id="mood-grid" class="grid grid-cols-2 md:grid-cols-4 gap-6">
+                    <!-- Moods will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Recipe Display -->
+        <div id="recipe-display" class="max-w-6xl mx-auto hidden">
+            <div class="recipe-card rounded-3xl shadow-2xl p-8">
+                <!-- Recipe Header -->
+                <div class="flex flex-col lg:flex-row justify-between items-start mb-8">
+                    <div class="flex-1 mb-6 lg:mb-0">
+                        <div class="flex items-center mb-4">
+                            <span id="cuisine-badge" class="bg-orange-500 text-white px-3 py-1 rounded-full text-sm font-medium mr-3"></span>
+                            <span id="difficulty-badge" class="bg-green-500 text-white px-3 py-1 rounded-full text-sm font-medium"></span>
+                        </div>
+                        <h2 id="recipe-title" class="text-4xl font-bold text-gray-800 mb-3"></h2>
+                        <p id="recipe-description" class="text-gray-600 text-lg mb-4"></p>
+                        <div class="flex items-center space-x-4">
+                            <button id="save-recipe-btn" class="bg-orange-500 text-white px-6 py-2 rounded-full hover:bg-orange-600 transition-all duration-300 shadow-lg">
+                                <i class="fas fa-bookmark mr-2"></i>Save Recipe
+                            </button>
+                            <button id="share-recipe-btn" class="bg-blue-500 text-white px-6 py-2 rounded-full hover:bg-blue-600 transition-all duration-300 shadow-lg">
+                                <i class="fas fa-share mr-2"></i>Share
+                            </button>
+                        </div>
+                    </div>
+                    <div class="w-full lg:w-96">
+                        <img id="recipe-image" src="" alt="Recipe" class="w-full h-64 object-cover rounded-2xl shadow-lg">
+                        <div class="mt-4 text-center">
+                            <button id="play-video-btn" class="bg-red-500 text-white px-6 py-3 rounded-full hover:bg-red-600 transition-all duration-300 shadow-lg">
+                                <i class="fas fa-play mr-2"></i>Watch Video
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recipe Info -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-gradient-to-r from-orange-100 to-orange-200 rounded-xl p-4 text-center">
+                        <i class="fas fa-clock text-orange-500 text-2xl mb-2"></i>
+                        <p class="text-sm text-gray-600">Prep Time</p>
+                        <p id="prep-time" class="font-semibold text-gray-800"></p>
+                    </div>
+                    <div class="bg-gradient-to-r from-red-100 to-red-200 rounded-xl p-4 text-center">
+                        <i class="fas fa-fire text-red-500 text-2xl mb-2"></i>
+                        <p class="text-sm text-gray-600">Cook Time</p>
+                        <p id="cook-time" class="font-semibold text-gray-800"></p>
+                    </div>
+                    <div class="bg-gradient-to-r from-green-100 to-green-200 rounded-xl p-4 text-center">
+                        <i class="fas fa-users text-green-500 text-2xl mb-2"></i>
+                        <p class="text-sm text-gray-600">Servings</p>
+                        <p id="servings" class="font-semibold text-gray-800"></p>
+                    </div>
+                    <div class="bg-gradient-to-r from-purple-100 to-purple-200 rounded-xl p-4 text-center">
+                        <i class="fas fa-star text-purple-500 text-2xl mb-2"></i>
+                        <p class="text-sm text-gray-600">Difficulty</p>
+                        <p id="difficulty" class="font-semibold text-gray-800"></p>
+                    </div>
+                </div>
+
+                <!-- Ingredients -->
+                <div class="mb-8">
+                    <h3 class="text-2xl font-semibold text-gray-800 mb-4">
+                        <i class="fas fa-list-ul text-orange-500 mr-3"></i>
+                        Ingredients
+                    </h3>
+                    <div id="ingredients-list" class="bg-gradient-to-r from-orange-50 to-orange-100 rounded-xl p-6">
+                        <!-- Ingredients will be loaded here -->
+                    </div>
+                </div>
+
+                <!-- Instructions -->
+                <div class="mb-8">
+                    <h3 class="text-2xl font-semibold text-gray-800 mb-4">
+                        <i class="fas fa-clipboard-list text-red-500 mr-3"></i>
+                        Instructions
+                    </h3>
+                    <div id="instructions" class="bg-gradient-to-r from-red-50 to-red-100 rounded-xl p-6">
+                        <!-- Instructions will be loaded here -->
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-col sm:flex-row justify-center items-center space-y-4 sm:space-y-0 sm:space-x-4">
+                    <button id="new-recipe-btn" class="bg-gradient-to-r from-orange-500 to-red-500 text-white px-8 py-3 rounded-full hover:from-orange-600 hover:to-red-600 transition-all duration-300 shadow-lg">
+                        <i class="fas fa-refresh mr-2"></i>
+                        Try Another Recipe
+                    </button>
+                    <button id="back-to-moods" class="bg-gray-500 text-white px-8 py-3 rounded-full hover:bg-gray-600 transition-all duration-300 shadow-lg">
+                        <i class="fas fa-arrow-left mr-2"></i>
+                        Choose Different Mood
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Saved Recipes Modal -->
+        <div id="saved-recipes-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[80vh] overflow-hidden">
+                <div class="bg-gradient-to-r from-orange-500 to-red-500 text-white p-6">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-2xl font-bold">Saved Recipes</h3>
+                        <button id="close-saved-modal" class="text-white hover:text-gray-200">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="p-6 overflow-y-auto max-h-[60vh]">
+                    <div id="saved-recipes-list" class="space-y-4">
+                        <!-- Saved recipes will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Modal -->
+        <div id="chat-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden">
+                <div class="bg-gradient-to-r from-blue-500 to-purple-500 text-white p-6">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-2xl font-bold">AfriKitchen Assistant</h3>
+                        <button id="close-chat-modal" class="text-white hover:text-gray-200">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="p-6">
+                    <div id="chat-messages" class="h-64 overflow-y-auto mb-4 space-y-3">
+                        <div class="bg-blue-100 rounded-lg p-3">
+                            <p class="text-gray-800">Hello! I'm your AfriKitchen assistant. Tell me what you're craving or how you're feeling, and I'll help you find the perfect African recipe!</p>
+                        </div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <input id="chat-input" type="text" placeholder="Tell me what you're craving..." class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <input id="image-upload" type="file" accept="image/*" class="hidden">
+                        <button id="upload-image-btn" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-all duration-300" title="Upload Image">
+                            <i class="fas fa-image"></i>
+                        </button>
+                        <button id="send-chat" class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 transition-all duration-300">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div id="loading" class="hidden text-center py-12">
+            <div class="inline-block animate-spin rounded-full h-16 w-16 border-4 border-white border-t-transparent"></div>
+            <p class="text-white mt-4 text-lg">Finding your perfect African recipe...</p>
+        </div>
+
+        <!-- Error Message -->
+        <div id="error-message" class="hidden max-w-4xl mx-auto">
+            <div class="bg-red-100 border border-red-400 text-red-700 px-6 py-4 rounded-xl">
+                <i class="fas fa-exclamation-triangle mr-2"></i>
+                <span id="error-text"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Chat Button -->
+    <div class="floating-action">
+        <button id="floating-chat-btn" class="bg-gradient-to-r from-blue-500 to-purple-500 text-white w-16 h-16 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 chat-bubble">
+            <i class="fas fa-comments text-xl"></i>
+        </button>
+    </div>
+
+    <!-- Video Modal -->
+    <div id="video-modal" class="hidden fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[80vh] overflow-hidden">
+            <div class="bg-gradient-to-r from-red-500 to-red-600 text-white p-4">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-xl font-bold">Recipe Video Tutorial</h3>
+                    <button id="close-video-modal" class="text-white hover:text-gray-200">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <div id="video-container" class="aspect-video bg-gray-900 rounded-lg flex items-center justify-center">
+                    <p class="text-white text-lg">Video will load here...</p>
+                </div>
+                <div class="mt-4 flex justify-center space-x-4">
+                    <button id="save-video-btn" class="bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600 transition-all duration-300">
+                        <i class="fas fa-download mr-2"></i>Save Video
+                    </button>
+                    <button id="share-video-btn" class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 transition-all duration-300">
+                        <i class="fas fa-share mr-2"></i>Share Video
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
